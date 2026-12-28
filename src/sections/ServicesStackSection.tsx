@@ -21,11 +21,11 @@ function getThemeStyles(theme: ServiceStackItem['theme']) {
   switch (theme) {
     case 'ivory':
       return {
-        card: 'bg-[#F5F2EC] text-[#0A0A0B] border-[#0A0A0B]/10',
-        muted: 'text-[#0A0A0B]/62',
+        card: 'bg-[#F5F2EC] text-[#0A0A0B] border-[#0A0A0B]/12',
+        muted: 'text-[#0A0A0B]/65',
         eyebrow: 'text-[#E85D04]',
         divider: 'border-[#0A0A0B]/12',
-        chip: 'border-[#0A0A0B]/14 text-[#0A0A0B]/82',
+        chip: 'text-[#0A0A0B]/82',
         primaryBtn: 'bg-[#0A0A0B] text-[#F5F2EC] hover:bg-[#E85D04]',
         secondaryBtn: 'border-[#0A0A0B]/20 text-[#0A0A0B] hover:border-[#E85D04] hover:text-[#E85D04]',
         metric: 'text-[#0A0A0B]',
@@ -33,10 +33,10 @@ function getThemeStyles(theme: ServiceStackItem['theme']) {
     case 'charcoal':
       return {
         card: 'bg-[#171615] text-[#F5F2EC] border-white/10',
-        muted: 'text-[#F5F2EC]/65',
+        muted: 'text-[#F5F2EC]/68',
         eyebrow: 'text-[#E85D04]',
         divider: 'border-white/12',
-        chip: 'border-white/14 text-[#F5F2EC]/82',
+        chip: 'text-[#F5F2EC]/84',
         primaryBtn: 'bg-[#F5F2EC] text-[#0A0A0B] hover:bg-[#E85D04] hover:text-white',
         secondaryBtn: 'border-white/20 text-[#F5F2EC] hover:border-[#E85D04] hover:text-[#E85D04]',
         metric: 'text-[#F5F2EC]',
@@ -44,10 +44,10 @@ function getThemeStyles(theme: ServiceStackItem['theme']) {
     default:
       return {
         card: 'bg-[#0E0E10] text-[#F5F2EC] border-white/12',
-        muted: 'text-[#F5F2EC]/65',
+        muted: 'text-[#F5F2EC]/68',
         eyebrow: 'text-[#E85D04]',
         divider: 'border-white/12',
-        chip: 'border-white/14 text-[#F5F2EC]/82',
+        chip: 'text-[#F5F2EC]/84',
         primaryBtn: 'bg-[#E85D04] text-white hover:bg-[#ff6f15]',
         secondaryBtn: 'border-white/20 text-[#F5F2EC] hover:border-[#E85D04] hover:text-[#E85D04]',
         metric: 'text-[#F5F2EC]',
@@ -59,27 +59,28 @@ interface StackedLayerCardProps {
   service: ServiceStackItem;
   idx: number;
   scrollProgress: MotionValue<number>;
+  isInteractive: boolean;
   onOpenLightbox: (items: MediaItem[], index: number) => void;
   onOpenContact: (serviceName: string) => void;
 }
 
-function StackedLayerCard({
+// Desktop GPU-accelerated sticky merging layer
+function DesktopStackedLayerCard({
   service,
   idx,
   scrollProgress,
+  isInteractive,
   onOpenLightbox,
   onOpenContact,
 }: StackedLayerCardProps) {
   const styles = getThemeStyles(service.theme);
 
-  // Each card owns a clean slice of [0, 1] scroll progress
   const step = 1 / TOTAL;
   const enterStart = Math.max(0, (idx - 0.85) * step);
   const enterEnd = idx * step;
   const exitStart = (idx + 0.15) * step;
   const exitEnd = Math.min(1, (idx + 1.0) * step);
 
-  // Layer glides UP smoothly over previous card, settles at 0, then scales down & disappears behind next layer!
   const y = useTransform(
     scrollProgress,
     idx === 0 ? [0, 1] : [enterStart, enterEnd, 1],
@@ -89,7 +90,7 @@ function StackedLayerCard({
   const scale = useTransform(
     scrollProgress,
     idx === TOTAL - 1 ? [0, 1] : [exitStart, exitEnd],
-    idx === TOTAL - 1 ? [1, 1] : [1, 0.89]
+    idx === TOTAL - 1 ? [1, 1] : [1, 0.9]
   );
 
   const opacity = useTransform(
@@ -101,17 +102,8 @@ function StackedLayerCard({
   const imgScale = useTransform(
     scrollProgress,
     idx === 0 ? [0, exitEnd] : [enterStart, enterEnd, exitEnd],
-    idx === 0 ? [1.0, 1.08] : [1.14, 1.0, 1.08]
+    idx === 0 ? [1.0, 1.07] : [1.12, 1.0, 1.07]
   );
-
-  // Keep pointer events only on active/incoming visible layer
-  const [interactive, setInteractive] = useState(idx === 0);
-  useMotionValueEvent(scrollProgress, 'change', (latest) => {
-    const activeIdx = Math.min(TOTAL - 1, Math.max(0, Math.round(latest * (TOTAL - 1))));
-    // Also check continuous slice for safer click hit area
-    const continuousIdx = Math.min(TOTAL - 1, Math.max(0, Math.floor(latest * TOTAL + 0.35)));
-    setInteractive(idx === continuousIdx || idx === activeIdx);
-  });
 
   return (
     <motion.div
@@ -120,25 +112,22 @@ function StackedLayerCard({
         scale,
         opacity,
         zIndex: idx + 1,
-        pointerEvents: interactive ? 'auto' : 'none',
+        willChange: 'transform, opacity',
+        pointerEvents: isInteractive ? 'auto' : 'none',
       }}
-      className="absolute inset-0 flex items-center justify-center px-3 pb-14 pt-16 sm:px-8 sm:pb-14 sm:pt-24 lg:px-14"
+      className="absolute inset-0 flex items-center justify-center px-8 pb-14 pt-24 xl:px-14"
     >
       <article
-        className={`relative flex max-h-[calc(100svh-6.5rem)] w-full max-w-[1360px] origin-top flex-col-reverse overflow-hidden rounded-[1.5rem] border shadow-[0_-18px_70px_rgba(0,0,0,0.52)] sm:h-full sm:rounded-[2rem] lg:grid lg:max-h-[650px] lg:grid-cols-12 ${styles.card}`}
+        className={`relative grid h-full max-h-[650px] w-full max-w-[1360px] origin-top grid-cols-12 overflow-hidden rounded-[2rem] border shadow-[0_-14px_48px_rgba(0,0,0,0.45)] ${styles.card}`}
       >
         {/* Left Content Column */}
-        <div
-          data-lenis-prevent
-          className="flex flex-1 flex-col justify-between overflow-y-auto p-4 sm:p-10 lg:col-span-6 lg:p-12"
-        >
-          {/* Top Index */}
+        <div className="col-span-6 flex flex-col justify-between p-10 xl:p-12">
           <div className={`flex items-center justify-between border-b pb-4 ${styles.divider}`}>
             <span className={`text-[11px] font-semibold uppercase tracking-[0.22em] ${styles.eyebrow}`}>
               {service.index} / {String(TOTAL).padStart(2, '0')} — {service.eyebrow}
             </span>
             {service.highlightMetric && (
-              <span className={`hidden text-right sm:block ${styles.metric}`}>
+              <span className={`text-right ${styles.metric}`}>
                 <strong className="font-display text-lg font-bold tracking-tight">
                   {service.highlightMetric}
                 </strong>
@@ -149,24 +138,22 @@ function StackedLayerCard({
             )}
           </div>
 
-          {/* Middle Headline & Description */}
-          <div className="my-3 sm:my-7">
-            <h3 className="font-display text-[clamp(1.6rem,4vw,3.4rem)] font-bold leading-[1.04] tracking-[-0.03em]">
+          <div className="my-7">
+            <h3 className="font-display text-[clamp(2.2rem,3.6vw,3.4rem)] font-bold leading-[1.03] tracking-[-0.03em]">
               {service.title}{' '}
               <em className="font-serif font-normal italic text-[#E85D04]">
                 {service.italicWord}
               </em>
             </h3>
-            <p className={`mt-2.5 max-w-xl text-xs leading-[1.6] sm:mt-4 sm:text-[15.5px] sm:leading-[1.68] ${styles.muted}`}>
+            <p className={`mt-4 max-w-xl text-[15.5px] leading-[1.68] ${styles.muted}`}>
               {service.description}
             </p>
 
-            {/* Clean Capabilities Grid */}
-            <div className="mt-4 grid grid-cols-1 gap-x-4 gap-y-1.5 sm:mt-6 sm:grid-cols-2 sm:gap-y-2">
-              {service.capabilities.slice(0, 6).map((cap, ci) => (
+            <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-2">
+              {service.capabilities.slice(0, 6).map((cap) => (
                 <div
                   key={cap}
-                  className={`${ci >= 4 ? 'hidden sm:flex' : 'flex'} items-center gap-2 border-b py-1 text-[11.5px] font-medium sm:gap-2.5 sm:py-1.5 sm:text-[12.5px] ${styles.divider} ${styles.chip}`}
+                  className={`flex items-center gap-2.5 border-b py-1.5 text-[12.5px] font-medium ${styles.divider} ${styles.chip}`}
                 >
                   <span className="h-1 w-1 shrink-0 rounded-full bg-[#E85D04]" />
                   <span className="truncate">{cap}</span>
@@ -175,7 +162,6 @@ function StackedLayerCard({
             </div>
           </div>
 
-          {/* Bottom Actions */}
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <button
               type="button"
@@ -202,13 +188,15 @@ function StackedLayerCard({
           type="button"
           onClick={() => onOpenLightbox(service.gallery, 0)}
           aria-label={`Open ${service.title} ${service.italicWord} gallery`}
-          className="group relative hidden overflow-hidden lg:col-span-6 lg:block"
+          className="group relative col-span-6 overflow-hidden bg-[#141416]"
         >
           <motion.img
-            style={{ scale: imgScale }}
+            style={{ scale: imgScale, willChange: 'transform' }}
             src={service.image}
             alt={`${service.title} ${service.italicWord}`}
-            className="h-full w-full object-cover transition-transform duration-700"
+            decoding="async"
+            loading={idx < 2 ? 'eager' : 'lazy'}
+            className="h-full w-full object-cover object-center"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent opacity-60 transition-opacity duration-500 group-hover:opacity-80" />
           <span className="absolute bottom-6 right-6 inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/50 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-white backdrop-blur-md">
@@ -216,27 +204,114 @@ function StackedLayerCard({
             Inspect Work
           </span>
         </button>
+      </article>
+    </motion.div>
+  );
+}
 
-        {/* Clean mobile image frame — natural aspect ratio, zero skinny bar cropping */}
+// Mobile & Tablet — Pure CSS-native sticky stacking cards:
+// ZERO JS scroll loop, ZERO nested scroll traps, ZERO stutter, FULL aspect-[4/3] uncropped photos!
+function MobileStickyCard({
+  service,
+  idx,
+  onOpenLightbox,
+  onOpenContact,
+}: {
+  service: ServiceStackItem;
+  idx: number;
+  onOpenLightbox: (items: MediaItem[], index: number) => void;
+  onOpenContact: (serviceName: string) => void;
+}) {
+  const styles = getThemeStyles(service.theme);
+  // Subtle cascading sticky top offset creates natural layered card feel natively in the GPU compositor
+  const stickyTop = `calc(4.5rem + ${Math.min(idx, 5) * 6}px)`;
+
+  return (
+    <div
+      className="sticky"
+      style={{ top: stickyTop, zIndex: idx + 1 }}
+    >
+      <article
+        className={`overflow-hidden rounded-[1.5rem] border shadow-[0_-8px_24px_rgba(0,0,0,0.3)] ${styles.card}`}
+      >
+        {/* Full clean aspect-[4/3] image — fits both 1:1 square & 16:9 widescreen cleanly */}
         <button
           type="button"
           onClick={() => onOpenLightbox(service.gallery, 0)}
           aria-label={`Open ${service.title} ${service.italicWord} gallery`}
-          className="group relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-[#141416] sm:aspect-[16/9] lg:hidden"
+          className="relative block aspect-[4/3] w-full overflow-hidden bg-[#141416] sm:aspect-[16/10]"
         >
           <img
             src={service.image}
             alt={`${service.title} ${service.italicWord}`}
+            decoding="async"
+            loading={idx < 2 ? 'eager' : 'lazy'}
             className="h-full w-full object-cover object-center"
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
-          <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-md">
-            <Maximize2 className="h-2.5 w-2.5" />
-            Expand
+          <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+            <Maximize2 className="h-3 w-3" />
+            Gallery ({service.gallery.length})
           </span>
         </button>
+
+        {/* Clean naturally flowing card content — ZERO internal scrollbar! */}
+        <div className="p-5 sm:p-7">
+          <div className={`flex items-center justify-between gap-2 border-b pb-3 ${styles.divider}`}>
+            <span className={`text-[10.5px] font-semibold uppercase tracking-[0.18em] ${styles.eyebrow}`}>
+              {service.index} / {String(TOTAL).padStart(2, '0')} — {service.eyebrow}
+            </span>
+            {service.highlightMetric && (
+              <span className={`shrink-0 font-display text-sm font-bold ${styles.metric}`}>
+                {service.highlightMetric}
+              </span>
+            )}
+          </div>
+
+          <h3 className="mt-4 font-display text-[1.7rem] font-bold leading-[1.06] tracking-[-0.025em] sm:text-3xl">
+            {service.title}{' '}
+            <em className="font-serif font-normal italic text-[#E85D04]">
+              {service.italicWord}
+            </em>
+          </h3>
+
+          <p className={`mt-2.5 text-[13.5px] leading-[1.62] sm:text-[15px] ${styles.muted}`}>
+            {service.description}
+          </p>
+
+          <ul className="mt-4 grid grid-cols-1 gap-y-1.5 sm:grid-cols-2 sm:gap-x-4">
+            {service.capabilities.slice(0, 6).map((cap) => (
+              <li
+                key={cap}
+                className={`flex items-center gap-2 border-b py-1.5 text-[12px] font-medium ${styles.divider} ${styles.chip}`}
+              >
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#E85D04]" />
+                <span>{cap}</span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onOpenContact(service.inquiryLabel)}
+              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-full px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors sm:flex-none ${styles.primaryBtn}`}
+            >
+              <span>Inquire</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenLightbox(service.gallery, 0)}
+              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-full border px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors sm:flex-none ${styles.secondaryBtn}`}
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+              <span>View Gallery</span>
+            </button>
+          </div>
+        </div>
       </article>
-    </motion.div>
+    </div>
   );
 }
 
@@ -252,9 +327,10 @@ export function ServicesStackSection({
     offset: ['start start', 'end end'],
   });
 
+  // Only update React state when the chapter index actually changes (prevents per-pixel re-renders!)
   useMotionValueEvent(scrollYProgress, 'change', (v) => {
-    const active = Math.min(TOTAL - 1, Math.max(0, Math.floor(v * TOTAL)));
-    setCurrentIdx(active);
+    const next = Math.min(TOTAL - 1, Math.max(0, Math.floor(v * TOTAL)));
+    setCurrentIdx((prev) => (prev === next ? prev : next));
   });
 
   const scrollToLayer = (idx: number) => {
@@ -269,7 +345,7 @@ export function ServicesStackSection({
   return (
     <section id="services" className="relative z-30 bg-[#0A0A0B] text-[#F5F2EC]">
       {/* Section Header */}
-      <div className="mx-auto max-w-[1440px] px-6 pb-8 pt-24 sm:px-10 sm:pt-32 lg:px-14">
+      <div className="mx-auto max-w-[1440px] px-5 pb-8 pt-20 sm:px-10 sm:pt-32 lg:px-14">
         <div className="flex flex-col justify-between gap-6 border-b border-white/12 pb-8 lg:flex-row lg:items-end">
           <div>
             <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#F5F2EC]/60">
@@ -277,7 +353,7 @@ export function ServicesStackSection({
               <span>—</span>
               <span>Our Disciplines</span>
             </div>
-            <h2 className="mt-4 font-display text-[clamp(2.3rem,5vw,4.5rem)] font-bold leading-[1.0] tracking-[-0.035em]">
+            <h2 className="mt-4 font-display text-[clamp(2.1rem,5vw,4.5rem)] font-bold leading-[1.02] tracking-[-0.035em]">
               Eight disciplines.{' '}
               <em className="font-serif font-normal italic text-[#E85D04]">
                 One layered engine.
@@ -290,22 +366,34 @@ export function ServicesStackSection({
         </div>
       </div>
 
-      {/* Tall Scroll Track Driving the Sticky Merging Layer Deck */}
+      {/* MOBILE & TABLET (<1024px): Buttery Native CSS Sticky Card Stack */}
+      <div className="mx-auto max-w-2xl space-y-6 px-4 pb-20 lg:hidden">
+        {SERVICE_STACK.map((service, idx) => (
+          <MobileStickyCard
+            key={service.id}
+            service={service}
+            idx={idx}
+            onOpenLightbox={onOpenLightbox}
+            onOpenContact={onOpenContact}
+          />
+        ))}
+      </div>
+
+      {/* DESKTOP (≥1024px): Full Scroll-Driven Framer Motion Merging Layer Deck */}
       <div
         ref={trackRef}
-        className="relative"
+        className="relative hidden lg:block"
         style={{ height: `${TOTAL * 78}vh` }}
       >
         <div className="sticky top-0 h-screen w-full overflow-hidden">
-          {/* Background chapter watermark */}
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.025]">
             <span className="font-display text-[38vw] font-black leading-none tracking-tighter text-white">
               {String(currentIdx + 1).padStart(2, '0')}
             </span>
           </div>
 
-          {/* Right Vertical Chapter Progress Rail (Desktop) */}
-          <div className="fixed-none absolute right-5 top-1/2 z-40 hidden -translate-y-1/2 flex-col items-center gap-2 xl:flex">
+          {/* Vertical Chapter Progress Rail */}
+          <div className="absolute right-5 top-1/2 z-40 hidden -translate-y-1/2 flex-col items-center gap-2 xl:flex">
             {SERVICE_STACK.map((s, idx) => {
               const active = idx === currentIdx;
               return (
@@ -328,25 +416,25 @@ export function ServicesStackSection({
             })}
           </div>
 
-          {/* Bottom live layer counter pill */}
-          <div className="pointer-events-none absolute bottom-3 left-1/2 z-40 flex max-w-[92vw] -translate-x-1/2 items-center gap-2.5 whitespace-nowrap rounded-full border border-white/12 bg-[#0A0A0B]/80 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/75 backdrop-blur-md">
+          {/* Bottom Counter Pill */}
+          <div className="pointer-events-none absolute bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2.5 whitespace-nowrap rounded-full border border-white/12 bg-[#0A0A0B]/85 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/75 backdrop-blur-md">
             <span className="text-[#E85D04]">
               {String(currentIdx + 1).padStart(2, '0')}
             </span>
             <span className="h-px w-5 bg-white/20" />
             <span>{String(TOTAL).padStart(2, '0')}</span>
-            <span className="hidden truncate text-white/45 sm:inline">
+            <span className="text-white/45">
               · {SERVICE_STACK[currentIdx].title} {SERVICE_STACK[currentIdx].italicWord}
             </span>
           </div>
 
-          {/* All 8 Layered Cards */}
           {SERVICE_STACK.map((service, idx) => (
-            <StackedLayerCard
+            <DesktopStackedLayerCard
               key={service.id}
               service={service}
               idx={idx}
               scrollProgress={scrollYProgress}
+              isInteractive={idx === currentIdx}
               onOpenLightbox={onOpenLightbox}
               onOpenContact={onOpenContact}
             />

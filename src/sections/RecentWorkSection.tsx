@@ -20,16 +20,12 @@ function AutoPlayCampaignCard({
   const cardRef = useRef<HTMLButtonElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  // Autoplay muted video automatically whenever card is in the viewport
+  // Autoplay muted video automatically when visible, pause cleanly offscreen
   useEffect(() => {
     if (item.type !== 'video' || !item.videoUrl) return;
     const videoEl = videoRef.current;
     const cardEl = cardRef.current;
     if (!videoEl || !cardEl) return;
-
-    // Attempt immediate autoplay on mount for visible cards
-    videoEl.muted = true;
-    videoEl.play().catch(() => {});
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -40,7 +36,7 @@ function AutoPlayCampaignCard({
           videoEl.pause();
         }
       },
-      { threshold: 0.15 }
+      { threshold: 0.25 }
     );
 
     observer.observe(cardEl);
@@ -65,7 +61,7 @@ function AutoPlayCampaignCard({
             muted
             loop
             playsInline
-            preload="metadata"
+            preload="none"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         ) : (

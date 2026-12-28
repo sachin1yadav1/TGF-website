@@ -36,6 +36,17 @@ const HERO_PLATES = [
 export function HeroSection({ onOpenContact, onNavigate }: HeroSectionProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [plateIdx, setPlateIdx] = useState(0);
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = () => setIsDesktop(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   // Receding layer effect as the warm-ivory Mission sheet glides up over Hero
   const { scrollYProgress } = useScroll({
@@ -56,14 +67,18 @@ export function HeroSection({ onOpenContact, onNavigate }: HeroSectionProps) {
 
   return (
     <div id="hero" ref={wrapperRef} className="relative min-h-[100svh] bg-[#0A0A0B] lg:h-[112vh]">
-      {/* Sticky full-viewport frame that recedes softly into depth as next layer rises */}
+      {/* Sticky full-viewport frame that recedes softly into depth on desktop only */}
       <motion.section
-        style={{ scale: heroScale, opacity: heroOpacity, y: heroY }}
+        style={
+          isDesktop
+            ? { scale: heroScale, opacity: heroOpacity, y: heroY, willChange: 'transform, opacity' }
+            : undefined
+        }
         className="relative flex min-h-[100svh] origin-top flex-col justify-between overflow-hidden bg-[#0A0A0B] pt-24 text-[#F5F2EC] sm:pt-28 lg:sticky lg:top-0 lg:h-screen"
       >
         {/* Subtle atmospheric architectural photography background */}
         <motion.div
-          style={{ y: imageParallax }}
+          style={isDesktop ? { y: imageParallax, willChange: 'transform' } : undefined}
           className="pointer-events-none absolute inset-0 z-0"
         >
           <AnimatePresence mode="wait">

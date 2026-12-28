@@ -24,13 +24,16 @@ export function App() {
 
   const [activeCampaign, setActiveCampaign] = useState<CampaignWork | null>(null);
 
-  // Initialize buttery inertia smooth scrolling via Lenis
+  // Initialize Lenis smooth wheel ONLY on fine-pointer desktop devices
+  // so mobile phones use native 120Hz OS touch momentum with zero CPU drag/stutter
   useEffect(() => {
+    const isDesktopPointer = window.matchMedia('(pointer: fine)').matches;
+    if (!isDesktopPointer) return;
+
     const lenis = new Lenis({
-      duration: 1.25,
+      duration: 1.15,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      touchMultiplier: 1.4,
     });
     lenisRef.current = lenis;
 
