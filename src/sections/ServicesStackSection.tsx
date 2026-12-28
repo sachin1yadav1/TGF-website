@@ -223,8 +223,8 @@ function MobileStickyCard({
   onOpenContact: (serviceName: string) => void;
 }) {
   const styles = getThemeStyles(service.theme);
-  // Subtle cascading sticky top offset creates natural layered card feel natively in the GPU compositor
-  const stickyTop = `calc(4.5rem + ${Math.min(idx, 5) * 6}px)`;
+  // Consistent clean sticky anchor right below fixed mobile header (prevents cumulative height squeeze!)
+  const stickyTop = '4.75rem';
 
   return (
     <div
@@ -234,12 +234,12 @@ function MobileStickyCard({
       <article
         className={`overflow-hidden rounded-[1.5rem] border shadow-[0_-8px_24px_rgba(0,0,0,0.3)] ${styles.card}`}
       >
-        {/* Full clean aspect-[4/3] image — fits both 1:1 square & 16:9 widescreen cleanly */}
+        {/* Clean aspect-[16/10] image — uncropped full frame while fitting entire card + buttons on 390×844 phones */}
         <button
           type="button"
           onClick={() => onOpenLightbox(service.gallery, 0)}
           aria-label={`Open ${service.title} ${service.italicWord} gallery`}
-          className="relative block aspect-[4/3] w-full overflow-hidden bg-[#141416] sm:aspect-[16/10]"
+          className="relative block aspect-[16/10] w-full overflow-hidden bg-[#141416] sm:aspect-[16/9]"
         >
           <img
             src={service.image}
@@ -248,16 +248,16 @@ function MobileStickyCard({
             loading={idx < 2 ? 'eager' : 'lazy'}
             className="h-full w-full object-cover object-center"
           />
-          <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+          <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
             <Maximize2 className="h-3 w-3" />
-            Gallery ({service.gallery.length})
+            {service.gallery.length} Photos
           </span>
         </button>
 
-        {/* Clean naturally flowing card content — ZERO internal scrollbar! */}
-        <div className="p-5 sm:p-7">
-          <div className={`flex items-center justify-between gap-2 border-b pb-3 ${styles.divider}`}>
-            <span className={`text-[10.5px] font-semibold uppercase tracking-[0.18em] ${styles.eyebrow}`}>
+        {/* Compact naturally flowing card body — 100% visible & tappable inside 1 phone viewport */}
+        <div className="p-4 sm:p-7">
+          <div className={`flex items-center justify-between gap-2 border-b pb-2.5 ${styles.divider}`}>
+            <span className={`text-[10px] font-semibold uppercase tracking-[0.16em] ${styles.eyebrow}`}>
               {service.index} / {String(TOTAL).padStart(2, '0')} — {service.eyebrow}
             </span>
             {service.highlightMetric && (
@@ -267,46 +267,46 @@ function MobileStickyCard({
             )}
           </div>
 
-          <h3 className="mt-4 font-display text-[1.7rem] font-bold leading-[1.06] tracking-[-0.025em] sm:text-3xl">
+          <h3 className="mt-3 font-display text-[1.45rem] font-bold leading-[1.08] tracking-[-0.025em] sm:text-3xl">
             {service.title}{' '}
             <em className="font-serif font-normal italic text-[#E85D04]">
               {service.italicWord}
             </em>
           </h3>
 
-          <p className={`mt-2.5 text-[13.5px] leading-[1.62] sm:text-[15px] ${styles.muted}`}>
+          <p className={`mt-2 text-[12.5px] leading-[1.55] sm:text-[15px] sm:leading-[1.62] ${styles.muted}`}>
             {service.description}
           </p>
 
-          <ul className="mt-4 grid grid-cols-1 gap-y-1.5 sm:grid-cols-2 sm:gap-x-4">
-            {service.capabilities.slice(0, 6).map((cap) => (
+          <ul className="mt-3 grid grid-cols-1 gap-y-1 sm:mt-4 sm:grid-cols-2 sm:gap-x-4 sm:gap-y-1.5">
+            {service.capabilities.slice(0, 6).map((cap, ci) => (
               <li
                 key={cap}
-                className={`flex items-center gap-2 border-b py-1.5 text-[12px] font-medium ${styles.divider} ${styles.chip}`}
+                className={`${ci >= 4 ? 'hidden sm:flex' : 'flex'} items-center gap-2 border-b py-1 text-[11.5px] font-medium sm:py-1.5 sm:text-[12px] ${styles.divider} ${styles.chip}`}
               >
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#E85D04]" />
-                <span>{cap}</span>
+                <span className="h-1 w-1 shrink-0 rounded-full bg-[#E85D04]" />
+                <span className="truncate">{cap}</span>
               </li>
             ))}
           </ul>
 
-          <div className="mt-5 flex flex-wrap items-center gap-3">
+          <div className="mt-4 flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => onOpenContact(service.inquiryLabel)}
-              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-full px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors sm:flex-none ${styles.primaryBtn}`}
+              className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors sm:flex-none sm:px-5 sm:py-3 ${styles.primaryBtn}`}
             >
               <span>Inquire</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
+              <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
             </button>
 
             <button
               type="button"
               onClick={() => onOpenLightbox(service.gallery, 0)}
-              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-full border px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors sm:flex-none ${styles.secondaryBtn}`}
+              className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors sm:flex-none sm:px-5 sm:py-3 ${styles.secondaryBtn}`}
             >
-              <Maximize2 className="h-3.5 w-3.5" />
-              <span>View Gallery</span>
+              <Maximize2 className="h-3.5 w-3.5 shrink-0" />
+              <span>Gallery</span>
             </button>
           </div>
         </div>
@@ -367,7 +367,7 @@ export function ServicesStackSection({
       </div>
 
       {/* MOBILE & TABLET (<1024px): Buttery Native CSS Sticky Card Stack */}
-      <div className="mx-auto max-w-2xl space-y-6 px-4 pb-20 lg:hidden">
+      <div className="mx-auto max-w-2xl space-y-10 px-4 pb-20 lg:hidden">
         {SERVICE_STACK.map((service, idx) => (
           <MobileStickyCard
             key={service.id}
